@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Pick, apply and preview a theme for the smart display.
+#
+#   omarchy-display-theme              list the available themes
+#   omarchy-display-theme btop         apply the "btop" theme
+#   omarchy-display-theme 3.5inchTheme2
+#
+# The theme is written to config.yaml and config.preview.yaml, so the live
+# monitor and the browser preview stay in sync, and the service is restarted.
+
+set -uo pipefail
+
+PROJECT="$HOME/.local/share/turing-smart-screen-python"
+THEMES_DIR="$PROJECT/res/themes"
+
+apply_theme() {
+  local theme="$1"
+
+  if [[ ! -d "$THEMES_DIR/$theme" ]]; then
+    echo "omarchy-display-theme: no such theme: $theme" >&2
+    exit 1
+  fi
+
+  for config in "$PROJECT/config.yaml" "$PROJECT/config.preview.yaml"; do
+    [[ -f "$config" ]] || continue
+    sed -i "s|^  THEME: .*|  THEME: $theme|" "$config"
+  done
+
+  # The btop theme carries its own generated background.
+  if [[ "$theme" == "btop" ]]; then
+    "$PROJECT/.venv/bin/python" "$PROJECT/tools/make_btop_background.py" >/dev/null
+  fi
+
+  systemctl --user restart turing-display.service
+  echo "omarchy-display-theme: theme set to '$theme'"
+}
+
+if [[ $# -lt 1 ]]; then
+  current="$(sed -n 's|^  THEME: ||p' "$PROJECT/config.yaml" | head -1)"
+  echo "Current theme: ${current:-unknown}"
+  echo
+  echo "Available themes:"
+  for dir in "$THEMES_DIR"/*/; do
+    name="$(basename "$dir")"
+    [[ -f "$dir/theme.yaml" ]] || continue
+    marker=" "
+    [[ "$name" == "$current" ]] && marker="*"
+    printf ' %s %s\n' "$marker" "$name"
+  done
+
+  # When run from a terminal, let the user pick one straight away.
+  if [[ -t 0 ]]; then
+    echo
+    read -r -p "Theme to apply (empty to cancel): " choice
+    [[ -n "$choice" ]] && apply_theme "$choice"
+  fi
+  exit 0
+fi
+
+apply_theme "$1"

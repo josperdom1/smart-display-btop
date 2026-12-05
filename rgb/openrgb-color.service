@@ -1,0 +1,16 @@
+[Unit]
+Description=Apply the saved RGB color to the motherboard lighting
+PartOf=graphical-session.target
+After=graphical-session.target openrgb.service
+Wants=openrgb.service
+
+[Service]
+Type=oneshot
+# Give the OpenRGB server time to come up and finish detecting the board.
+ExecStartPre=/bin/sleep 4
+ExecStart=%h/.local/bin/omarchy-rgb
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

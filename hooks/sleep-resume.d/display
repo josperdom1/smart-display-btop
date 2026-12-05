@@ -1,0 +1,5 @@
+#!/bin/bash
+# Restart the smart display monitor after the machine resumes from sleep.
+# The display re-enumerates on the USB bus, so it may come back on a
+# different serial port.
+systemctl --user restart turing-display.service

@@ -1,0 +1,4 @@
+# WCH CH552T "smart screen" USB monitors (Turing / UsbPCMonitor 3.5", 5", 7")
+# VID:PID 1a86:5722 - enumerated as a CDC ACM serial port (ttyACM).
+# Give the logged-in user direct access so the monitor can run unprivileged.
+ACTION=="add", SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5722", TAG+="uaccess", SYMLINK+="usbmonitor"

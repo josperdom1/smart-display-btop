@@ -1,0 +1,4 @@
+#!/bin/bash
+# Restore the RGB lighting after the machine resumes from sleep.
+# The board's RGB Fusion controller is reset by the firmware while suspended.
+exec "$HOME/.local/bin/omarchy-rgb"

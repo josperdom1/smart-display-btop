@@ -1,0 +1,16 @@
+[Unit]
+Description=OpenRGB RGB lighting control
+Documentation=man:openrgb(1)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+# --noautoconnect keeps this instance the owner of the hardware so a second
+# launch from the app launcher connects to it instead of fighting over it.
+ExecStart=/usr/bin/openrgb --noautoconnect --startminimized
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

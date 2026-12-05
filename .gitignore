@@ -1,0 +1,21 @@
+# Generated at install time, never committed
+hardware.json
+config.yaml
+config.preview.yaml
+screencap.png
+tmp
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# The upstream clone is fetched by install.sh
+/turing-smart-screen-python/
+
+# Editors / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/

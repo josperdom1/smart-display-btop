@@ -1,0 +1,326 @@
+# btop-like theme for the 3.5" UsbPCMonitor / Turing Smart Screen (480x320 landscape).
+#
+# Type scale is tuned for a 3.5" panel (about 88x59 mm, so one pixel is
+# roughly 0.18 mm): section labels at 20 px, the big figure at 40 px, models
+# at 14 px and the rest at 12-16 px. Anything smaller is unreadable in
+# person.
+#
+# background.png holds the dark panels, the accent rules and the meter
+# tracks; the widgets are laid out on top of it.
+#
+# Every widget draws into its own rectangle, and that rectangle is what gets
+# sent to the screen, so widgets must not overlap: anything drawn later
+# erases what was there before.
+#
+# Y is the top of the glyphs (PIL's "lt" anchor), so the numbers below are
+# the first lit row of each line.
+---
+display:
+  DISPLAY_SIZE: 3.5"
+  DISPLAY_ORIENTATION: landscape
+  DISPLAY_RGB_LED: 134, 0, 204
+
+static_images:
+  BACKGROUND:
+    PATH: background.png
+    X: 0
+    Y: 0
+    WIDTH: 480
+    HEIGHT: 320
+
+static_text:
+  CPU_LABEL:
+    TEXT: "CPU"
+    X: 12
+    Y: 8
+    FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+    FONT_SIZE: 20
+    FONT_COLOR: 63, 185, 80
+    BACKGROUND_IMAGE: background.png
+
+  GPU_LABEL:
+    TEXT: "GPU"
+    X: 250
+    Y: 8
+    FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+    FONT_SIZE: 20
+    FONT_COLOR: 188, 140, 255
+    BACKGROUND_IMAGE: background.png
+
+  MEM_LABEL:
+    TEXT: "MEM"
+    X: 12
+    Y: 168
+    FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+    FONT_SIZE: 20
+    FONT_COLOR: 88, 166, 255
+    BACKGROUND_IMAGE: background.png
+
+  TOP_LABEL:
+    TEXT: "TOP"
+    X: 250
+    Y: 168
+    FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+    FONT_SIZE: 20
+    FONT_COLOR: 139, 148, 158
+    BACKGROUND_IMAGE: background.png
+
+  TOP_CPU_HEADER:
+    TEXT: "CPU%"
+    X: 250
+    Y: 194
+    FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+    FONT_SIZE: 12
+    FONT_COLOR: 110, 118, 129
+    BACKGROUND_IMAGE: background.png
+
+  TOP_MEM_HEADER:
+    TEXT: "MEM"
+    X: 430
+    Y: 194
+    WIDTH: 31
+    HEIGHT: 13
+    FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+    FONT_SIZE: 12
+    FONT_COLOR: 110, 118, 129
+    ALIGN: right
+    ANCHOR: rt
+    BACKGROUND_IMAGE: background.png
+
+STATS:
+  CPU:
+    PERCENTAGE:
+      INTERVAL: 1
+      TEXT:
+        SHOW: True
+        X: 12
+        Y: 48
+        MIN_SIZE: 1
+        FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+        FONT_SIZE: 40
+        FONT_COLOR: 63, 185, 80
+        BACKGROUND_IMAGE: background.png
+      LINE_GRAPH:
+        SHOW: True
+        X: 12
+        Y: 112
+        WIDTH: 218
+        HEIGHT: 38
+        MIN_VALUE: 0
+        MAX_VALUE: 100
+        HISTORY_SIZE: 90
+        AUTOSCALE: False
+        LINE_COLOR: 63, 185, 80
+        LINE_WIDTH: 2
+        AXIS: False
+        BACKGROUND_IMAGE: background.png
+    FREQUENCY:
+      INTERVAL: 1
+      TEXT:
+        SHOW: True
+        X: 12
+        Y: 88
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png
+    TEMPERATURE:
+      INTERVAL: 5
+      TEXT:
+        SHOW: True
+        X: 150
+        Y: 88
+        WIDTH: 80
+        HEIGHT: 16
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 240, 136, 62
+        ALIGN: right
+        ANCHOR: rt
+        BACKGROUND_IMAGE: background.png
+
+  GPU:
+    INTERVAL: 1
+    PERCENTAGE:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 48
+        MIN_SIZE: 1
+        FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+        FONT_SIZE: 40
+        FONT_COLOR: 188, 140, 255
+        BACKGROUND_IMAGE: background.png
+      GRAPH:
+        SHOW: True
+        X: 250
+        Y: 112
+        WIDTH: 218
+        HEIGHT: 12
+        MIN_VALUE: 0
+        MAX_VALUE: 100
+        BAR_COLOR: 188, 140, 255
+        BAR_OUTLINE: False
+        BACKGROUND_IMAGE: background.png
+    TEMPERATURE:
+      INTERVAL: 5
+      TEXT:
+        SHOW: True
+        X: 400
+        Y: 88
+        WIDTH: 68
+        HEIGHT: 16
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 240, 136, 62
+        ALIGN: right
+        ANCHOR: rt
+        BACKGROUND_IMAGE: background.png
+
+  MEMORY:
+    INTERVAL: 1
+    VIRTUAL:
+      PERCENT_TEXT:
+        SHOW: True
+        X: 12
+        Y: 208
+        MIN_SIZE: 1
+        FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
+        FONT_SIZE: 40
+        FONT_COLOR: 88, 166, 255
+        BACKGROUND_IMAGE: background.png
+      GRAPH:
+        SHOW: True
+        X: 12
+        Y: 266
+        WIDTH: 218
+        HEIGHT: 14
+        MIN_VALUE: 0
+        MAX_VALUE: 100
+        BAR_COLOR: 88, 166, 255
+        BAR_OUTLINE: False
+        BACKGROUND_IMAGE: background.png
+
+  CUSTOM:
+    INTERVAL: 5
+    HwCpuModel:
+      TEXT:
+        SHOW: True
+        X: 12
+        Y: 30
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 14
+        FONT_COLOR: 139, 148, 158
+        BACKGROUND_IMAGE: background.png
+    HwGpuModel:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 30
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 14
+        FONT_COLOR: 139, 148, 158
+        BACKGROUND_IMAGE: background.png
+    HwGpuClock:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 88
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png
+    HwGpuVram:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 132
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 13
+        FONT_COLOR: 139, 148, 158
+        BACKGROUND_IMAGE: background.png
+    HwRamModel:
+      TEXT:
+        SHOW: True
+        X: 12
+        Y: 190
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 14
+        FONT_COLOR: 139, 148, 158
+        BACKGROUND_IMAGE: background.png
+    HwRamSpec:
+      TEXT:
+        SHOW: True
+        X: 12
+        Y: 288
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 13
+        FONT_COLOR: 139, 148, 158
+        BACKGROUND_IMAGE: background.png
+    HwMemUsage:
+      TEXT:
+        SHOW: True
+        X: 12
+        Y: 246
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png
+    HwBoardModel:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 298
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 12
+        FONT_COLOR: 110, 118, 129
+        BACKGROUND_IMAGE: background.png
+    HwUptime:
+      TEXT:
+        SHOW: True
+        X: 396
+        Y: 298
+        WIDTH: 72
+        HEIGHT: 14
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 12
+        FONT_COLOR: 110, 118, 129
+        ALIGN: right
+        ANCHOR: rt
+        BACKGROUND_IMAGE: background.png
+    TopProc1:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 212
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png
+    TopProc2:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 234
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png
+    TopProc3:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 256
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png
+    TopProc4:
+      TEXT:
+        SHOW: True
+        X: 250
+        Y: 278
+        FONT: jetbrains-mono/JetBrainsMono-Medium.ttf
+        FONT_SIZE: 16
+        FONT_COLOR: 230, 237, 243
+        BACKGROUND_IMAGE: background.png

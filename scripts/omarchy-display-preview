@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Show a live preview of what the smart display is showing.
+#
+# Runs a second copy of the monitor against a simulated display, which serves
+# the rendered frames over HTTP, and opens it in the browser. The real display
+# keeps running on the serial port at the same time.
+
+set -uo pipefail
+
+PROJECT="$HOME/.local/share/turing-smart-screen-python"
+STATE_DIR="$HOME/.local/state/omarchy/display-preview"
+PORT=5678
+
+mkdir -p "$STATE_DIR"
+
+# Stop a previous preview, if any. The preview is started with an absolute
+# path to main.py, the system service with a relative one, so this only ever
+# matches the preview.
+pkill -f "[t]uring-smart-screen-python/main.py" 2>/dev/null
+sleep 1
+
+cd "$STATE_DIR" || exit 1
+TURING_CONFIG="$PROJECT/config.preview.yaml" \
+  setsid "$PROJECT/.venv/bin/python" "$PROJECT/main.py" \
+  >"$STATE_DIR/preview.log" 2>&1 &
+
+# Wait for the web server to come up.
+for _ in $(seq 1 30); do
+  if curl -sf -o /dev/null "http://localhost:$PORT/"; then
+    break
+  fi
+  sleep 1
+done
+
+if ! curl -sf -o /dev/null "http://localhost:$PORT/"; then
+  echo "Preview did not start; see $STATE_DIR/preview.log" >&2
+  exit 1
+fi
+
+xdg-open "http://localhost:$PORT/" >/dev/null 2>&1 &
+echo "Display preview running on http://localhost:$PORT/"

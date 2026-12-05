@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Run the scripts in ~/.config/omarchy/hooks/sleep-resume.d/ after the machine
+# resumes from sleep.
+#
+# Some hardware is reset by the firmware while the system is suspended: the
+# board's RGB Fusion controller drops back to fixed blue, and USB devices may
+# re-enumerate on a different port. logind announces the sleep and resume
+# transitions on the system bus, so we watch that signal and let the hooks
+# put everything back the way it was.
+
+set -uo pipefail
+
+HOOK_DIR="$HOME/.config/omarchy/hooks/sleep-resume.d"
+
+run_hooks() {
+  # Give the session and the hardware a moment to settle first.
+  sleep 5
+  local hook
+  for hook in "$HOOK_DIR"/*; do
+    [[ -f "$hook" && -x "$hook" ]] || continue
+    "$hook" || echo "sleep-resume hook failed: $hook" >&2
+  done
+}
+
+while true; do
+  dbus-monitor --system \
+    "type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'" |
+    while IFS= read -r line; do
+      # PrepareForSleep(true) is the way in, PrepareForSleep(false) is the
+      # way back.
+      if [[ "$line" == *"boolean false"* ]]; then
+        run_hooks
+      fi
+    done
+done

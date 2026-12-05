@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Control this machine's RGB lighting.
+#
+# The Gigabyte B760M DS3H exposes its RGB Fusion controller (ITE IT5701) over
+# USB HID. Two tools drive it:
+#
+#   liquidctl  speaks to the board's eight lighting channels directly, so a
+#               solid color reaches every connected ARGB device without having
+#               to know how many LEDs the chain has. This is the reliable
+#               path for "make everything this color".
+#
+#   OpenRGB    exposes the same controller as zones (D_LED, LED_C1, PCI-E
+#               Accent) and can address individual LEDs and run effects. It
+#               is also the GUI.
+#
+# Both are pointed at the same color, so whichever one the hardware honours,
+# the result is the same.
+#
+# Usage:
+#   omarchy-rgb                re-apply the saved color
+#   omarchy-rgb 8600CC         set a new color and remember it
+#   omarchy-rgb 8600CC --ram   also color the Corsair Vengeance RGB memory
+#
+# Options:
+#   --ram   color the RAM sticks as well
+#   --mb    motherboard only (the default)
+
+set -uo pipefail
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/rgb"
+STATE_FILE="$STATE_DIR/color"
+DEFAULT_COLOR="8600CC"
+MB_NAME="B760M DS3H"
+RAM_NAME="Corsair Vengeance RGB DDR5"
+# The ARGB zone ships with a zero LED count, so it stays dark until it is
+# given a size. Overcounting is harmless: the extra addresses go to LEDs that
+# are not there. Override with OMARCHY_RGB_ZONE_SIZE if you want to be exact.
+ARGB_ZONE_SIZE="${OMARCHY_RGB_ZONE_SIZE:-16}"
+
+mkdir -p "$STATE_DIR"
+
+color="$DEFAULT_COLOR"
+with_ram=0
+for arg in "$@"; do
+  case "$arg" in
+    --ram | --all) with_ram=1 ;;
+    --mb) with_ram=0 ;;
+    -*) ;;
+    *) color="${arg#\#}" ;;
+  esac
+done
+color="$(printf '%s' "$color" | tr -d '#')"
+
+if [[ ! "$color" =~ ^[0-9A-Fa-f]{6}$ ]]; then
+  echo "omarchy-rgb: invalid color '$color', expected RRGGBB hex" >&2
+  exit 1
+fi
+
+status=0
+
+# 1. Board lighting: every RGB Fusion channel at a fixed color. This covers
+#    the ARGB header the case fans hang off, the 12V header and the board
+#    accents, and it does not depend on how many LEDs are on the chain.
+if ! liquidctl set sync color fixed "$color" >/dev/null 2>&1; then
+  echo "omarchy-rgb: liquidctl could not reach the RGB Fusion controller" >&2
+  status=1
+fi
+
+# 2. Same color through OpenRGB, so the GUI agrees with what is lit and
+#    per-LED control stays in sync. Talk to the running server when there is
+#    one, otherwise run a standalone instance for this command.
+if openrgb --client 127.0.0.1:6742 --list-devices >/dev/null 2>&1; then
+  openrgb_cmd=(openrgb --client 127.0.0.1:6742)
+else
+  openrgb_cmd=(openrgb --noautoconnect)
+fi
+
+# The ARGB header needs a LED count before OpenRGB will light it.
+"${openrgb_cmd[@]}" --device "$MB_NAME" --zone 0 --size "$ARGB_ZONE_SIZE" >/dev/null 2>&1
+
+if ! "${openrgb_cmd[@]}" --device "$MB_NAME" --mode Direct --color "$color" >/dev/null 2>&1; then
+  echo "omarchy-rgb: OpenRGB could not set the motherboard color" >&2
+  status=1
+fi
+
+if ((with_ram)); then
+  if ! "${openrgb_cmd[@]}" --device "$RAM_NAME" --mode Direct --color "$color" >/dev/null 2>&1; then
+    echo "omarchy-rgb: OpenRGB could not set the memory color" >&2
+    status=1
+  fi
+fi
+
+if ((status == 0)); then
+  printf '%s\n' "$color" >"$STATE_FILE"
+  echo "omarchy-rgb: lighting set to #$color"
+fi
+
+exit "$status"

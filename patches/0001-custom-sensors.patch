@@ -1,0 +1,381 @@
+diff --git i/library/sensors/sensors_custom.py w/library/sensors/sensors_custom.py
+index f621f44..100fb3b 100644
+--- i/library/sensors/sensors_custom.py
++++ w/library/sensors/sensors_custom.py
+@@ -22,11 +22,29 @@
+ # There is no limitation on how much custom data source classes can be added to this file
+ # See CustomDataExample theme for the theme implementation part
+ 
++import json
+ import math
+ import platform
++import socket
+ from abc import ABC, abstractmethod
++from pathlib import Path
+ from typing import List
+ 
++# Hardware description cached by tools/hwinfo.py. The SMBIOS tables need root
++# to read but never change, so they are collected once and read from here.
++HARDWARE_FILE = Path(__file__).resolve().parent.parent.parent / "hardware.json"
++
++
++# How many processes the ranked slots show.
++TOP_PROCESS_COUNT = 5
++
++
++def _hardware():
++    try:
++        return json.loads(HARDWARE_FILE.read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return {}
++
+ 
+ # Custom data classes must be implemented in this file, inherit the CustomDataSource and implement its 2 methods
+ class CustomDataSource(ABC):
+@@ -99,3 +117,346 @@ class ExampleCustomTextOnlyData(CustomDataSource):
+     def last_values(self) -> List[float]:
+         # If a custom data class only has text values, it won't be possible to display line graph
+         pass
++
++
++# ---------------------------------------------------------------------------
++# Hardware description, shown in the btop-like theme.
++# ---------------------------------------------------------------------------
++
++
++class HwCpuModel(CustomDataSource):
++    """Processor model name, e.g. "Intel Core i5-14600K"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        info = _hardware()
++        model = info.get("cpu_model", "")
++        if not model:
++            try:
++                for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
++                    if line.startswith("model name"):
++                        model = line.split(":", 1)[1].replace("(R)", "").replace("(TM)", "").strip()
++                        break
++            except OSError:
++                model = ""
++        return model or "Unknown CPU"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwCpuSpec(CustomDataSource):
++    """Cores / threads of the processor, e.g. "14C/20T @ 5.3GHz"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        info = _hardware()
++        cores = info.get("cpu_cores", 0)
++        threads = info.get("cpu_threads", 0)
++        if not threads:
++            return ""
++        return f"{cores}C/{threads}T"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwGpuModel(CustomDataSource):
++    """Graphics card model, read live from the AMD driver."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        try:
++            import pyamdgpuinfo
++
++            pyamdgpuinfo.detect_gpus()
++            if pyamdgpuinfo.detect_gpus() > 0:
++                return str(pyamdgpuinfo.get_gpu(0).name)
++        except Exception:
++            pass
++        return "Unknown GPU"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwRamModel(CustomDataSource):
++    """Memory kit part number, e.g. "Corsair CMH64GX5M2B5600C40"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        return _hardware().get("ram_model", "") or "Unknown memory"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwRamSpec(CustomDataSource):
++    """Memory speed and module layout, e.g. "DDR5-4800 · 2x32 GiB"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        info = _hardware()
++        speed = info.get("ram_speed", "")
++        modules = info.get("ram_modules", [])
++        if not modules:
++            return speed
++        sizes = sorted({m.get("size", "") for m in modules if m.get("size")})
++        layout = f"{len(modules)}x{sizes[0]}" if sizes else ""
++        return " · ".join(part for part in (speed, layout) if part)
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwBoardModel(CustomDataSource):
++    """Motherboard model."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        info = _hardware()
++        vendor = info.get("board_vendor", "")
++        name = info.get("board_name", "")
++        vendor = vendor.replace(" Technology Co., Ltd.", "").replace(", Inc.", "").strip()
++        model = " ".join(part for part in (vendor, name) if part)
++        return model or "Unknown board"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwStorageModel(CustomDataSource):
++    """Storage device model."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        storage = _hardware().get("storage", [])
++        return storage[0] if storage else ""
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwSystem(CustomDataSource):
++    """Host name."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        return socket.gethostname().split(".")[0]
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwKernel(CustomDataSource):
++    """Operating system and kernel version."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        return f"Linux {platform.release()}"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwMemUsage(CustomDataSource):
++    """Used and total memory, e.g. "9.9G/62.0G"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        try:
++            import psutil
++
++            mem = psutil.virtual_memory()
++            return f"{mem.used / 2 ** 30:.1f}G/{mem.total / 2 ** 30:.1f}G"
++        except Exception:
++            return ""
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwDiskUsage(CustomDataSource):
++    """Used and total space on the root filesystem, e.g. "147G/1998G"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        try:
++            import psutil
++
++            usage = psutil.disk_usage("/")
++            return f"{usage.used / 2 ** 30:.0f}G/{usage.total / 2 ** 30:.0f}G"
++        except Exception:
++            return ""
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwGpuVram(CustomDataSource):
++    """Video memory used and total, e.g. "126M/8096M"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        try:
++            import pyamdgpuinfo
++
++            pyamdgpuinfo.detect_gpus()
++            if pyamdgpuinfo.detect_gpus() > 0:
++                gpu = pyamdgpuinfo.get_gpu(0)
++                used = gpu.query_vram_usage() / 2 ** 20
++                total = gpu.memory_info["vram_size"] / 2 ** 20
++                return f"VRAM {used:.0f}M / {total:.0f}M"
++        except Exception:
++            pass
++        return ""
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwGpuClock(CustomDataSource):
++    """Graphics card core clock, e.g. "2.4GHz"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        try:
++            import pyamdgpuinfo
++
++            pyamdgpuinfo.detect_gpus()
++            if pyamdgpuinfo.detect_gpus() > 0:
++                return f"{pyamdgpuinfo.get_gpu(0).query_sclk() / 1e9:.2f}GHz"
++        except Exception:
++            pass
++        return ""
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class HwBios(CustomDataSource):
++    """BIOS version."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        version = _hardware().get("bios_version", "")
++        return f"BIOS {version}" if version else ""
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++def _top_processes(count=5):
++    """Return the busiest processes as (cpu%, memory MiB, name) tuples."""
++    try:
++        import psutil
++    except ImportError:
++        return []
++
++    procs = []
++    for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_info"]):
++        try:
++            info = proc.info
++            cpu = info.get("cpu_percent") or 0.0
++            mem_info = info.get("memory_info")
++            mem = (mem_info.rss / 2 ** 20) if mem_info else 0.0
++            name = info.get("name") or "?"
++            procs.append((cpu, mem, name))
++        except Exception:
++            continue
++
++    procs.sort(key=lambda item: (item[0], item[1]), reverse=True)
++    return procs[:count]
++
++
++class _TopProcess(CustomDataSource):
++    """Base class for the ranked process slots."""
++
++    RANK = 0
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        procs = _top_processes(TOP_PROCESS_COUNT)
++        if len(procs) < self.RANK:
++            return " "
++        cpu, mem, name = procs[self.RANK - 1]
++        # The column header already says CPU%, so the sign is left out to
++        # give the process name more room.
++        return f"{cpu:>4.0f} {name[:12]:<12}{mem:>4.0f}M"
++
++    def last_values(self) -> List[float]:
++        pass
++
++
++class TopProc1(_TopProcess):
++    RANK = 1
++
++
++class TopProc2(_TopProcess):
++    RANK = 2
++
++
++class TopProc3(_TopProcess):
++    RANK = 3
++
++
++class TopProc4(_TopProcess):
++    RANK = 4
++
++
++class TopProc5(_TopProcess):
++    RANK = 5
++
++
++class HwUptime(CustomDataSource):
++    """Session uptime, e.g. "1d 13:13"."""
++
++    def as_numeric(self) -> float:
++        pass
++
++    def as_string(self) -> str:
++        try:
++            from uptime import uptime
++
++            seconds = int(uptime())
++            days, rest = divmod(seconds, 86400)
++            hours, rest = divmod(rest, 3600)
++            minutes, secs = divmod(rest, 60)
++            if days:
++                return f"{days}d {hours:02d}:{minutes:02d}"
++            return f"{hours:02d}:{minutes:02d}:{secs:02d}"
++        except Exception:
++            return ""
++
++    def last_values(self) -> List[float]:
++        pass

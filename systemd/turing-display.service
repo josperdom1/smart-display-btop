@@ -1,0 +1,15 @@
+[Unit]
+Description=Smart display system monitor (Turing / UsbPCMonitor 3.5")
+Documentation=https://github.com/mathoudebine/turing-smart-screen-python
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/turing-smart-screen-python
+ExecStart=%h/.local/share/turing-smart-screen-python/.venv/bin/python main.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
