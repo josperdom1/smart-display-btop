@@ -8,7 +8,9 @@ After=graphical-session.target
 Type=simple
 WorkingDirectory=%h/.local/share/turing-smart-screen-python
 ExecStart=%h/.local/share/turing-smart-screen-python/.venv/bin/python main.py
-Restart=on-failure
+# The program exits cleanly when the display disappears, so on-failure would
+# leave the unit dead. Always keeps it retrying until the screen is back.
+Restart=always
 RestartSec=5
 
 [Install]

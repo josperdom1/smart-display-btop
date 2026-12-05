@@ -1,0 +1,15 @@
+# WCH CH552T "smart screen" USB monitors (Turing / UsbPCMonitor 3.5", 5", 7")
+# VID:PID 1a86:5722 - enumerated as a CDC ACM serial port (ttyACM).
+#
+# Two things matter here:
+#
+#  1. The file must be numbered lower than 70-uaccess.rules. systemd runs the
+#     builtins in the order the rules added them, and the "systemd" builtin
+#     resets the device node afterwards, wiping the ACL that "uaccess" set.
+#     A rule in 99- is applied too late and the user ends up with no access.
+#     This is why the OpenRGB rules live in 60-openrgb.rules.
+#
+#  2. uaccess grants the logged-in user access without any group setup, and
+#     the "uucp" group covers the case where the session is older than the
+#     group membership.
+ACTION=="add", SUBSYSTEMS=="usb|tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5722", MODE="0660", GROUP="uucp", TAG+="uaccess", SYMLINK+="usbmonitor"

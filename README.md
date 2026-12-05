@@ -118,12 +118,28 @@ To remove it again:
 The udev rule that gets installed is:
 
 ```
-ACTION=="add", SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5722", TAG+="uaccess", SYMLINK+="usbmonitor"
+ACTION=="add", SUBSYSTEMS=="usb|tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5722", MODE="0660", GROUP="uucp", TAG+="uaccess", SYMLINK+="usbmonitor"
 ```
 
 `uaccess` grants access to the logged-in user, and the `/dev/usbmonitor`
 symlink avoids depending on the port number, which changes whenever the
 display resets itself.
+
+> **The rule file must be numbered lower than `70-uaccess.rules`.** This is
+> the single most annoying gotcha of the whole setup, and it cost a couple of
+> hours to track down.
+>
+> udev runs the builtins in the order the rules added them, and systemd's
+> `systemd` builtin resets the device node afterwards — wiping the ACL that
+> `uaccess` had just set. A rule in `99-foo.rules` is therefore applied too
+> late and the user ends up with no access at all, with no error message.
+> The symptom is `Permission denied` on `/dev/ttyACM0` even though the rule
+> matches and the symlink appears.
+>
+> That is also why the OpenRGB rules live in `60-openrgb.rules`: they grant
+> `uaccess` to the Gigabyte RGB controller the same way.
+>
+> The rule ships as `udev/60-usbmonitor.rules` for exactly this reason.
 
 ---
 
@@ -286,7 +302,9 @@ Two details that cost time:
 | Symptom | Likely cause |
 |---|---|
 | `lsusb` does not show `1a86:5722` | the display is not connected, or it is a different model (Waveshare, GUITION, AX206... are not supported) |
-| `Permission denied` opening `/dev/ttyACM0` | the udev rule is missing: unplug and replug the display |
+| `Permission denied` opening `/dev/ttyACM0` | the udev rule is missing or in the wrong place: it must be `60-usbmonitor.rules`, not `99-`. See [above](#access-to-the-serial-port) |
+| The service dies when the display is unplugged | it should not: the unit uses `Restart=always`, so it waits for the screen to come back |
+| The screen stays black after a replug | the CH552T sometimes needs a real power cycle: unplug it from the case *and* the USB port, wait a few seconds, and plug it back in |
 | The image comes out corrupted | frames are being pushed too fast; reduce the chunk size or the `INTERVAL` |
 | The CPU percentage never appears | the section is missing `INTERVAL:` in the theme |
 | The display works but is rotated | the sub-revision is not 3.5": check the `HELLO` reply |

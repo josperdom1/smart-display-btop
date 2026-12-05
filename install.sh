@@ -108,7 +108,10 @@ else
 fi
 
 info "installing the udev rule"
-$SUDO install -m 0644 "$REPO_DIR/udev/99-usbmonitor.rules" /etc/udev/rules.d/99-usbmonitor.rules
+# It has to be numbered lower than 70-uaccess.rules, see the comment in the
+# rule itself: a later rule is applied too late to grant the user access.
+$SUDO rm -f /etc/udev/rules.d/99-usbmonitor.rules
+$SUDO install -m 0644 "$REPO_DIR/udev/60-usbmonitor.rules" /etc/udev/rules.d/60-usbmonitor.rules
 $SUDO udevadm control --reload-rules
 $SUDO udevadm trigger --action=add --subsystem-match=tty 2>/dev/null || true
 

@@ -38,7 +38,7 @@ rm -f "$HOME/.config/omarchy/hooks/sleep-resume.d/display" \
 
 if [[ "${1:-}" == "--with-rgb" ]]; then
   info "removing the udev rule"
-  $SUDO rm -f /etc/udev/rules.d/99-usbmonitor.rules
+  $SUDO rm -f /etc/udev/rules.d/60-usbmonitor.rules
   $SUDO udevadm control --reload-rules || true
 fi
 
